@@ -59,6 +59,7 @@ defmodule Battle do
     GenServer.call(pid, :get_state)
   end
 
+  # Phoenix Managing Players and Room calls
   @impl true
   def handle_call({:join, player, name}, _from, %{code: _} = state) do
     cond do
@@ -105,6 +106,7 @@ defmodule Battle do
     end
   end
 
+  # Main Battle Server Calls
   def handle_call({:act, player, id, action}, _from, %{code: _} = state) do
     seat = state.seats[player]
 
@@ -112,7 +114,7 @@ defmodule Battle do
       case action do
         {:move, direction} -> move_character(state, id, direction)
         {:attack, target, number} -> attack_character(state, id, target, number)
-        {:pass, kind} -> pass_action(state, id, kind)
+        {:pass, :both} -> pass_action(state, id, :both)
         _ -> {:reply, {:error, :invalid_action}, state}
       end
     else
@@ -131,6 +133,7 @@ defmodule Battle do
 
   def handle_call({:pass, id, action}, _from, state), do: pass_action(state, id, action)
 
+  # Reset the character's actions
   defp switch_team(state) do
     next_team =
       if state.current_team == :heroes do

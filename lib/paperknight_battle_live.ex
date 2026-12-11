@@ -9,8 +9,6 @@ defmodule PaperknightWeb.BattleLive do
     "right" => {:move, :right},
     "attack1" => {:attack, 1},
     "attack2" => {:attack, 2},
-    "tactical" => {:pass, :tactical},
-    "offensive" => {:pass, :offensive},
     "both" => {:pass, :both}
   }
 

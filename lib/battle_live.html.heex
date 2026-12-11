@@ -146,26 +146,10 @@
         <button
           type="button"
           phx-click="command"
-          phx-value-action="tactical"
-          disabled={!ready?(@actor, @state, :tactical)}
-        >
-          <kbd>Q</kbd> Pass tactical
-        </button>
-        <button
-          type="button"
-          phx-click="command"
-          phx-value-action="offensive"
-          disabled={!ready?(@actor, @state, :offensive)}
-        >
-          <kbd>E</kbd> Pass offensive
-        </button>
-        <button
-          type="button"
-          phx-click="command"
           phx-value-action="both"
           disabled={!ready?(@actor, @state, :both)}
         >
-          <kbd>P</kbd> Pass both
+          <kbd>P</kbd> Pass
         </button>
       </div>
       <div class="action-row targeting">

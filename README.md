@@ -29,11 +29,9 @@ Run `mix test` for engine and multiplayer LiveView tests. Add `?debug=1` to a ro
 | A / D | Previous / next target |
 | Space | First attack |
 | Enter | Second attack, when available |
-| Q | Pass tactical action |
-| E | Pass offensive action |
-| P | Pass both remaining actions |
+| P | Pass and give up any unused actions |
 
-Each action has a clickable control. Each living fighter can use or pass one tactical and one offensive action per team turn. Teammates can act while the other knight animates. Attack buttons show their range in battlefield positions.
+Each action has a clickable control. Each living fighter gets one tactical and one offensive action per team turn. Pass gives up any unused actions for that fighter. Teammates can act while the other knight animates. Attack buttons show their range in battlefield positions.
 
 ## Multiplayer architecture
 

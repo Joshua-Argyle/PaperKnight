@@ -1,6 +1,6 @@
 const actions = {
   ArrowLeft: "left", ArrowRight: "right", a: "previous", d: "next",
-  " ": "attack1", Enter: "attack2", q: "tactical", e: "offensive", p: "both",
+  " ": "attack1", Enter: "attack2", p: "both",
   Tab: "cycle"
 };
 

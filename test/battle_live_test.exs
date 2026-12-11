@@ -40,8 +40,6 @@ defmodule PaperknightWeb.BattleLiveTest do
 
     assert {:error, :not_your_turn} = Rooms.call(code, {:act, "outsider", 1, {:pass, :both}})
     assert click(host, "attack1") =~ "out of range"
-    click(host, "offensive")
-    click(guest, "offensive")
     click(host, "right")
     click(guest, "right")
 
@@ -53,6 +51,15 @@ defmodule PaperknightWeb.BattleLiveTest do
 
       assert render(view) =~ "Heroes&#39; turn"
     end
+
+    for view <- [host, guest] do
+      assert eventually(fn ->
+               has_element?(view, ~s|button[phx-value-action="both"]:not([disabled])|)
+             end)
+    end
+
+    click(host, "both")
+    click(guest, "both")
 
     for view <- [host, guest] do
       assert eventually(fn -> render(view) =~ "Enemies&#39; turn" end)
@@ -136,7 +143,7 @@ defmodule PaperknightWeb.BattleLiveTest do
     end
 
     assert eventually(fn -> has_element?(guest, ~s(#fighter-2[data-state="idle"])) end)
-    click(host, "tactical")
+    click(host, "both")
     assert eventually(fn -> has_element?(guest, "#fighter-2.controlled") end)
     click(guest, "both")
     assert eventually(fn -> has_element?(host, "#fighter-3.controlled") end)
