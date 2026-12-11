@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: paperknight
+    runtime: docker
+    plan: free
+    numInstances: 1
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET_KEY_BASE
+        generateValue: true

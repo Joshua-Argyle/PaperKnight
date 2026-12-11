@@ -1,0 +1,204 @@
+<main id="desk-game" phx-hook="BattleKeys" data-cycle={if length(@controllable) > 1, do: "true"}>
+  <header class="masthead">
+    <h1>PaperKnight</h1>
+    <div class="turn" aria-live="polite">
+      <strong>
+        {cond do
+          @state.status == :waiting -> "Waiting for Player 2 to join"
+          @state.status != :ongoing -> "Battle complete"
+          @state.current_team == :heroes -> "Heroes' turn"
+          true -> "Enemies' turn"
+        end}
+      </strong>
+      <span :if={@state.status == :ongoing}>{turn_prompt(@actor, @state)}</span>
+    </div>
+  </header>
+
+  <nav class="room-bar" aria-label="Battle room">
+    <span>You are Player {@seat}</span>
+    <label for="room-code">Room code</label>
+    <input id="room-code" readonly value={@code} />
+    <button id="copy-room" type="button" phx-hook="CopyRoom">Copy code</button>
+    <a href="/">Return to lobby</a>
+    <span
+      :if={@state.status != :waiting && !MapSet.member?(@state.online, 3 - @seat)}
+      role="status"
+    >
+      The other player disconnected. They can return to this room in the same browser.
+    </span>
+  </nav>
+
+  <section class={["stage", @debug && "debug"]} aria-label="Office desk battlefield">
+    <div class="track" aria-hidden="true">
+      <span :for={position <- 0..(@state.battlefield_size - 1)} style={"--position: #{position}"}>
+        {position}
+      </span>
+    </div>
+    <div
+      :for={character <- @characters}
+      :key={character.id}
+      id={"fighter-#{character.id}"}
+      data-state={character.state}
+      data-position={character.position}
+      class={[
+        "fighter",
+        "is-#{character.state}",
+        @state.status == :ongoing && id(@actor) == character.id && "controlled",
+        @state.status == :ongoing && id(@target) == character.id && "targeted",
+        @finished && Character.alive?(character) && "winner"
+      ]}
+      style={"--position: #{character.position}; #{motion_style(Map.get(@state.motion, character.id, %{}))}"}
+    >
+      <% motion = Map.get(@state.motion, character.id, %{}) %>
+      <% {path, flip} = sprite(character, motion, @finished) %>
+      <div class="ground-shadow"></div>
+      <div id={"pose-#{@state.round}-#{character.id}-#{motion[:token] || 0}"} class="motion">
+        <div class="facing" style={"--flip: #{flip}"}>
+          <img class="sprite" src={path} alt="" draggable="false" />
+        </div>
+      </div>
+    </div>
+    <div :if={@finished} class="result" role="status">
+      <h2>{if @state.status == :victory, do: "Victory", else: "Defeat"}</h2>
+      <button :if={@seat == 1} type="button" phx-click="restart">Restart battle</button>
+      <p :if={@seat == 2}>The host can restart the battle.</p>
+    </div>
+  </section>
+
+  <div class="console">
+    <section class="roster" aria-label="Fighter health">
+      <article :for={character <- @characters} class={["fighter-card", character.team]}>
+        <div class="card-name">
+          <strong>
+            {character.name}<span :if={character.team == :heroes}> · Player {character.id}</span>
+          </strong>
+          <span>{character.health} / {character.max_health} HP</span>
+        </div>
+        <progress
+          value={character.health}
+          max={character.max_health}
+          aria-label={"#{character.name} health"}
+        />
+        <span class="card-state">
+          {cond do
+            !Character.alive?(character) -> "Defeated"
+            @state.status == :ongoing && id(@actor) == character.id -> "Controlled"
+            @state.status == :ongoing && id(@target) == character.id -> "Targeted"
+            true -> String.capitalize(to_string(character.team))
+          end}
+        </span>
+        <small :if={
+          Character.alive?(character) && character.team == @state.current_team &&
+            @state.status == :ongoing
+        }>
+          Offensive {action_label(character.offensive_available)} · Tactical {action_label(
+            character.tactical_available
+          )}
+        </small>
+        <button
+          :if={@state.status == :ongoing && character in @targets && id(@target) != character.id}
+          type="button"
+          phx-click="target"
+          phx-value-id={character.id}
+        >
+          Select target
+        </button>
+      </article>
+    </section>
+
+    <section class="actions" aria-label="Battle controls">
+      <div class="action-status">
+        <span>
+          Offensive <strong>{action_label(@actor && @actor.offensive_available)}</strong>
+        </span>
+        <span>Tactical <strong>{action_label(@actor && @actor.tactical_available)}</strong></span>
+      </div>
+      <div class="action-row">
+        <button
+          type="button"
+          phx-click="command"
+          phx-value-action="left"
+          disabled={!ready?(@actor, @state, :tactical)}
+        >
+          <kbd>←</kbd> Move left
+        </button>
+        <button
+          type="button"
+          phx-click="command"
+          phx-value-action="right"
+          disabled={!ready?(@actor, @state, :tactical)}
+        >
+          <kbd>→</kbd> Move right
+        </button>
+        <button
+          :for={{slot, attack} <- attacks(@actor)}
+          type="button"
+          phx-click="command"
+          phx-value-action={"attack#{slot}"}
+          disabled={!(@target && ready?(@actor, @state, :offensive))}
+        >
+          <kbd>{if slot == 1, do: "Space", else: "Enter"}</kbd>
+          {String.capitalize(to_string(attack.name))}
+          <small>Range {attack.range}</small>
+        </button>
+      </div>
+      <div class="action-row">
+        <button
+          type="button"
+          phx-click="command"
+          phx-value-action="tactical"
+          disabled={!ready?(@actor, @state, :tactical)}
+        >
+          <kbd>Q</kbd> Pass tactical
+        </button>
+        <button
+          type="button"
+          phx-click="command"
+          phx-value-action="offensive"
+          disabled={!ready?(@actor, @state, :offensive)}
+        >
+          <kbd>E</kbd> Pass offensive
+        </button>
+        <button
+          type="button"
+          phx-click="command"
+          phx-value-action="both"
+          disabled={!ready?(@actor, @state, :both)}
+        >
+          <kbd>P</kbd> Pass both
+        </button>
+      </div>
+      <div class="action-row targeting">
+        <button
+          type="button"
+          phx-click="command"
+          phx-value-action="previous"
+          disabled={length(@targets) < 2 || @state.status != :ongoing}
+        >
+          <kbd>A</kbd> Previous target
+        </button>
+        <button
+          type="button"
+          phx-click="command"
+          phx-value-action="next"
+          disabled={length(@targets) < 2 || @state.status != :ongoing}
+        >
+          <kbd>D</kbd> Next target
+        </button>
+        <button
+          :if={length(@controllable) > 1}
+          type="button"
+          phx-click="command"
+          phx-value-action="cycle"
+          disabled={@state.status != :ongoing}
+        >
+          <kbd>Tab</kbd> Next fighter
+        </button>
+        <span :if={@target && @state.status == :ongoing}>
+          Target <strong>{@target.name}</strong>
+        </span>
+      </div>
+      <p class="feedback" role="status">{@feedback}</p>
+    </section>
+  </div>
+</main>

@@ -1,0 +1,13 @@
+**
+!mix.exs
+!mix.lock
+!config/
+!config/*.exs
+!lib/
+!lib/**
+!priv/
+!priv/static/
+!priv/static/**
+priv/static/cache_manifest.json
+priv/static/**/*.gz
+priv/static/**/*-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*.*

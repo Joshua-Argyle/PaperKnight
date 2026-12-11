@@ -1,0 +1,221 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #32271e;
+  background: #ede5d8;
+  --ink: #32271e;
+  --muted: #665648;
+  --paper: #fff9ee;
+  --line: #d8c7b3;
+  --hero: #2e6457;
+  --enemy: #a1312e;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(1200px, calc(100% - 2rem)); margin: auto; padding: 1rem 0 2rem; }
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: .85rem;
+}
+
+h1, h2 { margin: 0; font-family: Georgia, serif; font-weight: normal; }
+h1 { font-size: clamp(2rem, 5vw, 3.85rem); letter-spacing: -.055em; }
+.turn { display: grid; justify-items: end; gap: .2rem; }
+.turn strong { color: var(--hero); }
+.turn span { font-size: .85rem; color: var(--muted); }
+
+.stage {
+  position: relative;
+  aspect-ratio: 2.35;
+  min-height: 155px;
+  container-type: inline-size;
+  isolation: isolate;
+  border: 1px solid #3a2b21;
+  border-radius: 12px;
+  background: #785037 url("/art/office.png") center 58% / cover no-repeat;
+  box-shadow: 0 13px 28px #4a2f232b;
+  --baseline: 77%;
+  --start: 13%;
+  --step: 9.25%;
+}
+
+.track { display: none; }
+.debug .track { display: contents; }
+.track span, .fighter {
+  position: absolute;
+  left: calc(var(--start) + var(--step) * var(--position));
+}
+.track span {
+  top: var(--baseline);
+  width: var(--step);
+  height: 12%;
+  transform: translate(-50%, -100%);
+  border: 1px dashed #fff;
+  color: #fff;
+  text-align: center;
+  background: #251c163b;
+}
+
+.fighter { top: var(--baseline); width: 0; height: 0; z-index: 2; }
+.fighter.is-moving { transition: left var(--duration) cubic-bezier(.24, .63, .46, .97); }
+.fighter.is-defeated { z-index: 1; }
+.fighter.is-attacking { z-index: 3; }
+.motion { position: absolute; bottom: 0; width: 0; }
+.facing { width: 0; transform: scaleX(var(--flip)); }
+.sprite {
+  display: block;
+  width: var(--sprite-width, 12cqw);
+  max-width: none;
+  transform: translateX(var(--anchor, -50%));
+  user-select: none;
+  pointer-events: none;
+}
+
+.sprite[src$="knight-moving.png"] { --sprite-width: 13.2cqw; }
+.sprite[src$="knight-slash.png"] { --sprite-width: 18cqw; --anchor: -67%; }
+.sprite[src$="knight-stab.png"] { --sprite-width: 17cqw; --anchor: -31%; }
+.sprite[src$="knight-stunned.png"] { --sprite-width: 14cqw; }
+.sprite[src$="knight-defeated.png"] { --sprite-width: 15cqw; }
+.sprite[src$="stapler-idle.png"] { --sprite-width: 15cqw; }
+.sprite[src$="stapler-moving.png"] { --sprite-width: 13.5cqw; }
+.sprite[src$="stapler-chomp.png"] { --sprite-width: 15cqw; }
+.sprite[src$="stapler-defeated.png"] { --sprite-width: 15cqw; }
+.sprite[src$="stapler-victory.png"] { --sprite-width: 16cqw; }
+
+.ground-shadow {
+  position: absolute;
+  width: 10cqw;
+  height: 1.4cqw;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #281a12a8;
+  filter: blur(.43cqw);
+}
+
+.fighter::after {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 5cqw;
+  height: .45cqw;
+  transform: translate(-50%, 2.3cqw);
+  border-radius: 1rem;
+}
+.controlled::after, .targeted::after, .winner::after { content: ""; }
+.controlled::after { background: #b0e4ce; }
+.targeted::after { background: #efa393; }
+.winner::after { background: #ffe195; }
+
+.is-moving .motion { animation: hop var(--duration) ease-in-out; }
+.is-attacking .motion { animation: lunge var(--duration) ease-in-out; }
+.is-stunned .motion { animation: recoil var(--duration) ease-out; }
+
+@keyframes hop {
+  0%, 100% { translate: 0 0; }
+  45% { translate: 0 -2.7cqw; }
+}
+@keyframes lunge {
+  0%, 100% { translate: 0 0; }
+  18% { translate: calc(var(--direction) * -.75cqw) 0; }
+  42% { translate: calc(var(--direction) * 3.1cqw) -.6cqw; }
+}
+@keyframes recoil {
+  0%, 100% { translate: 0 0; }
+  16% { translate: calc(var(--direction) * -2.2cqw) -.85cqw; }
+  40% { translate: calc(var(--direction) * -1.2cqw) 0; }
+}
+
+.result {
+  position: absolute;
+  z-index: 4;
+  top: 10%;
+  left: 50%;
+  translate: -50% 0;
+  padding: clamp(.45rem, 1.5vw, 1rem) clamp(1rem, 4vw, 2.5rem);
+  background: var(--paper);
+  border-radius: 8px;
+  text-align: center;
+  box-shadow: 0 6px 20px #251c1655;
+}
+.result h2 { font-size: clamp(1.45rem, 4vw, 3rem); margin-bottom: .35rem; }
+
+.console {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.3fr);
+  gap: .9rem;
+  margin-top: 1rem;
+}
+.roster { display: grid; gap: .55rem; align-content: start; }
+.fighter-card, .actions {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: .8rem;
+}
+.fighter-card { display: grid; gap: .3rem; }
+.card-name, .action-status { display: flex; justify-content: space-between; gap: .4rem 1rem; flex-wrap: wrap; }
+.card-name span, .card-state, .targeting, small { font-size: .8rem; color: var(--muted); }
+progress { width: 100%; height: .6rem; accent-color: var(--hero); }
+.enemies progress { accent-color: var(--enemy); }
+.action-status { justify-content: flex-start; margin-bottom: .65rem; color: var(--muted); }
+.action-status strong { color: var(--ink); }
+.action-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: .35rem; }
+.targeting span { margin-inline: .2rem; }
+
+button {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #f1e5d2;
+  color: var(--ink);
+  font: inherit;
+  font-size: .83rem;
+  padding: .45rem .55rem;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: #e7d5b9; }
+button:focus-visible { outline: 2px solid var(--hero); outline-offset: 2px; }
+button:disabled { opacity: .57; cursor: default; }
+kbd { font-size: .72rem; font-weight: bold; margin-right: .18rem; }
+.feedback { min-height: 1.2em; margin: .35rem 0 0; font-size: .85rem; color: var(--enemy); }
+
+@media (max-width: 640px) {
+  main { width: calc(100% - 1rem); }
+  .console { grid-template-columns: 1fr; }
+  .roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fighter.is-moving { transition: none; }
+  .fighter .motion { animation: none; }
+}
+.lobby {
+  max-width: 34rem;
+  margin: 8vh auto;
+  padding: 1.5rem;
+}
+
+.lobby form {
+  display: grid;
+  gap: .65rem;
+  justify-items: start;
+}
+
+.lobby input, .room-bar input {
+  padding: .45rem;
+  font: inherit;
+}
+
+.room-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+  margin-bottom: .65rem;
+}
+
+.room-bar input { width: 7.5ch; }
+.room-bar a { color: inherit; }
